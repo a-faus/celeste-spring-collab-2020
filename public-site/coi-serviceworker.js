@@ -131,11 +131,24 @@ if (typeof window === 'undefined') {
                     coi.doReload();
                 });
 
-                // If the registration is active, but it's not controlling the page
-                if (registration.active && !n.serviceWorker.controller) {
-                    !coi.quiet && console.log("Reloading page to make use of COOP/COEP Service Worker.");
-                    window.sessionStorage.setItem("coiReloadedBySelf", "notcontrolling");
-                    coi.doReload();
+                // If the registration is active, but it's not controlling the page, reload.
+                // registration.active can still be null immediately after register() resolves
+                // (activation is async), so poll briefly instead of missing the reload.
+                const tryReload = () => {
+                    if (registration.active && !n.serviceWorker.controller) {
+                        !coi.quiet && console.log("Reloading page to make use of COOP/COEP Service Worker.");
+                        window.sessionStorage.setItem("coiReloadedBySelf", "notcontrolling");
+                        coi.doReload();
+                        return true;
+                    }
+                    return false;
+                };
+                if (!tryReload()) {
+                    let waited = 0;
+                    const poll = setInterval(() => {
+                        waited += 50;
+                        if (tryReload() || waited >= 2000) clearInterval(poll);
+                    }, 50);
                 }
             },
             (err) => {
