@@ -147,7 +147,7 @@ if (typeof window === 'undefined') {
                     let waited = 0;
                     const poll = setInterval(() => {
                         waited += 50;
-                        if (tryReload() || waited >= 2000) clearInterval(poll);
+                        if (tryReload() || waited >= 10000) clearInterval(poll);
                     }, 50);
                 }
             },
