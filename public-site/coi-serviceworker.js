@@ -125,12 +125,6 @@ if (typeof window === 'undefined') {
             (registration) => {
                 !coi.quiet && console.log("COOP/COEP Service Worker registered", registration.scope);
 
-                registration.addEventListener("updatefound", () => {
-                    !coi.quiet && console.log("Reloading page to make use of updated COOP/COEP Service Worker.");
-                    window.sessionStorage.setItem("coiReloadedBySelf", "updatefound");
-                    coi.doReload();
-                });
-
                 // Reload if this page is not cross-origin isolated. The service worker
                 // only adds COOP/COEP headers to navigations it controls, so a reload
                 // triggered before activation would still not be isolated - allow up
