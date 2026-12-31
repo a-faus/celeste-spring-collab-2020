@@ -131,25 +131,26 @@ if (typeof window === 'undefined') {
                     coi.doReload();
                 });
 
-                // If the registration is active, but it's not controlling the page, reload.
-                // registration.active can still be null immediately after register() resolves
-                // (activation is async), so poll briefly instead of missing the reload.
-                const tryReload = () => {
-                    if (registration.active && !n.serviceWorker.controller) {
-                        !coi.quiet && console.log("Reloading page to make use of COOP/COEP Service Worker.");
-                        window.sessionStorage.setItem("coiReloadedBySelf", "notcontrolling");
-                        coi.doReload();
-                        return true;
-                    }
-                    return false;
+                // Reload if this page is not cross-origin isolated. The service worker
+                // only adds COOP/COEP headers to navigations it controls, so a reload
+                // triggered before activation would still not be isolated - allow up
+                // to 3 reloads and give up after that.
+                const doReloadIfNeeded = () => {
+                    if (window.crossOriginIsolated) return false;
+                    const count = parseInt(window.sessionStorage.getItem('coiReloadCount') || '0', 10);
+                    if (count >= 3) return true;
+                    window.sessionStorage.setItem('coiReloadCount', String(count + 1));
+                    !coi.quiet && console.log('Reloading page to make use of COOP/COEP Service Worker.');
+                    window.sessionStorage.setItem('coiReloadedBySelf', 'notcontrolling');
+                    coi.doReload();
+                    return true;
                 };
-                if (!tryReload()) {
-                    let waited = 0;
-                    const poll = setInterval(() => {
-                        waited += 50;
-                        if (tryReload() || waited >= 10000) clearInterval(poll);
-                    }, 50);
-                }
+                let waited = 0;
+                const poll = setInterval(() => {
+                    waited += 100;
+                    if (registration.active && doReloadIfNeeded()) clearInterval(poll);
+                    else if (waited >= 10000) clearInterval(poll);
+                }, 100);
             },
             (err) => {
                 !coi.quiet && console.error("COOP/COEP Service Worker failed to register:", err);
