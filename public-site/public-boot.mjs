@@ -154,7 +154,11 @@ async function start() {
   document.querySelector('link[href="./public.css"]').remove();
 }
 
-withSaveSession(navigator.locks, async () => {
+if (crossOriginIsolated) withSaveSession(navigator.locks, async () => {
     await start();
     await new Promise(() => {});
 }).catch(fail);
+else {
+  try { status.textContent = 'Enabling the browser features needed by the game. This page may reload once...'; } catch {}
+  setTimeout(() => { if (!crossOriginIsolated) fail(new Error('The game needs service workers and cross-origin isolation. Browser or school restrictions may be blocking them.')); }, 15000);
+}
